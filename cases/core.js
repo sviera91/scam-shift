@@ -138,6 +138,14 @@ const NEIGHBORS = {
   dev: { id: "dev", name: "Dev", role: "Hardware store owner", he: "he", him: "him", his: "his" },
 };
 
+const NEIGHBORS_ES = {
+  okafor: { ...NEIGHBORS.okafor, name: "Sr. Okafor", role: "Maestro jubilado", he: "él", him: "él", his: "su" },
+  rosa: { ...NEIGHBORS.rosa, role: "Dueña de una panadería", he: "ella", him: "ella", his: "su" },
+  priya: { ...NEIGHBORS.priya, role: "Estudiante universitaria", he: "ella", him: "ella", his: "su" },
+  ines: { ...NEIGHBORS.ines, name: "Abuela Inés", role: "Abuela", he: "ella", him: "ella", his: "su" },
+  dev: { ...NEIGHBORS.dev, role: "Dueño de una ferretería", he: "él", him: "él", his: "su" },
+};
+
 // The week. `tiers` lists the difficulty of each case drawn that day; `lossScale` multiplies
 // every scam's base loss, so mistakes hurt more as the week goes on.
 const DAYS = [
@@ -169,11 +177,21 @@ const DAYS = [
   },
 ];
 
+const DAYS_ES = [
+  ["LUNES", "¡Te damos la bienvenida al centro de ayuda de Maple Hollow! Los vecinos te reenvían mensajes que les generan dudas. El reloj corre mientras trabajas, y verificar cuesta tiempo adicional. Quienes sigan esperando al cierre decidirán por su cuenta. El pueblo empieza con $5,000 de ahorros. Si llegan a $0, el centro de ayuda cerrará."],
+  ["MARTES", "Cada vez más gente conoce el centro de ayuda, pero también se están propagando las estafas. Algunos mensajes legítimos también asustan. Hoy las pérdidas son un poco mayores."],
+  ["MIÉRCOLES", "Ya estamos a mitad de semana. Los estafadores afinan sus trucos: algunos mensajes parecen impecables. Si el directorio no resuelve tus dudas, las herramientas 🔍 guardan la pista clave."],
+  ["JUEVES", "Una ola de estafas azota Maple Hollow. Los contactos de confianza están saturados y cuesta comunicarse con ellos. Tendrás que revisar estados de cuenta, cartas y menús telefónicos."],
+  ["VIERNES", "Último turno de la semana, y el más difícil. Una mala decisión podría agotar lo que queda de los ahorros del pueblo. Aprovecha el turno."],
+].map(([title, intro], i) => ({ ...DAYS[i], title, intro }));
+
 const TEMPLATES = [];
-function addTemplates(list) {
+const TEMPLATES_ES = [];
+function addTemplates(list, locale = "en") {
+  const templates = locale === "es" ? TEMPLATES_ES : TEMPLATES;
   for (const t of list) {
-    if (TEMPLATES.some((other) => other.id === t.id)) throw new Error(`Duplicate template id "${t.id}".`);
-    TEMPLATES.push(t);
+    if (templates.some((other) => other.id === t.id)) throw new Error(`Duplicate template id "${t.id}" (${locale}).`);
+    templates.push(t);
   }
 }
 
@@ -222,12 +240,14 @@ function makeRandom(seed) {
 }
 
 // Build one run: five days, each drawing cases by tier with no template repeated.
-function buildRun(seed) {
+function buildRun(seed, locale = "en") {
   const r = makeRandom(seed);
   const used = new Set();
-  return DAYS.map((day) => {
+  const days = locale === "es" ? DAYS_ES : DAYS;
+  const templates = locale === "es" ? TEMPLATES_ES : TEMPLATES;
+  return days.map((day) => {
     const cases = day.tiers.map((tier) => {
-      const pool = TEMPLATES.filter((t) => !used.has(t.id));
+      const pool = templates.filter((t) => !used.has(t.id));
       if (!pool.length) throw new Error("Ran out of case templates.");
       const gap = Math.min(...pool.map((t) => Math.abs(t.tier - tier)));
       const template = r.pick(pool.filter((t) => Math.abs(t.tier - tier) === gap));

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added an English/Español picker on the main menu. The game remembers your choice in this browser.
+- Localized the full five-day campaign in Spanish, including messages, clues, puzzles, and real-world safety tips.
+
 ## 0.2.0 - 2026-11-02
 
 ### Added

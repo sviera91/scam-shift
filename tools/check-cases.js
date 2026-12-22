@@ -1,15 +1,18 @@
 // Validates every case template. Usage: node tools/check-cases.js [file ...]
-// With no arguments it checks all of cases/*.js. Builds each template with many seeds.
+// Builds English and Spanish templates with many seeds and compares their gameplay.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
 const dir = path.join(__dirname, "..", "cases");
 const extra = process.argv.slice(2);
-const files = ["core.js", ...(extra.length ? extra.map((f) => path.basename(f)) : fs.readdirSync(dir).filter((f) => f !== "core.js" && f.endsWith(".js")).sort())];
+const caseFiles = [...new Set(extra.length ? extra.map((f) => path.basename(f)) : ["starter.js", "medium.js", "hard.js"])]
+  .filter((f) => f !== "core.js");
+const files = ["core.js", ...caseFiles, ...caseFiles.map((f) => path.join("es", f))];
 const ctx = vm.createContext({ console });
-for (const f of [...new Set(files)]) vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { filename: f });
-const { TEMPLATES, NEIGHBORS, SOURCES, DAYS, makeRandom, buildRun } = vm.runInContext("({ TEMPLATES, NEIGHBORS, SOURCES, DAYS, makeRandom, buildRun })", ctx);
+for (const f of files) vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { filename: f });
+const { TEMPLATES, TEMPLATES_ES, NEIGHBORS, NEIGHBORS_ES, SOURCES, makeRandom, buildRun } =
+  vm.runInContext("({ TEMPLATES, TEMPLATES_ES, NEIGHBORS, NEIGHBORS_ES, SOURCES, makeRandom, buildRun })", ctx);
 
 const CHANNELS = ["text", "email", "voicemail", "dm", "popup", "letter", "call"];
 const KINDS = ["choice", "spot", "link", "phonetree", "audit", "story", "shred", "site"];
@@ -83,9 +86,9 @@ function checkPuzzle(p, tier) {
   return e;
 }
 
-function checkCase(c, tier) {
+function checkCase(c, tier, neighbors) {
   const e = [];
-  if (!Object.values(NEIGHBORS).includes(c.neighbor)) e.push("neighbor must be a NEIGHBORS entry");
+  if (!Object.values(neighbors).includes(c.neighbor)) e.push("neighbor must be an entry for the selected language");
   for (const k of ["resident", "from", "body", "tip"]) if (!str(c[k])) e.push(`${k} missing`);
   if (!CHANNELS.includes(c.channel)) e.push(`channel "${c.channel}" invalid`);
   if (!Array.isArray(c.history) || !c.history.every(str)) e.push("history must be an array of strings");
@@ -109,29 +112,79 @@ function checkCase(c, tier) {
   return e;
 }
 
+// Compare the mechanics, not the prose. Missing options and reordered answers
+// can change the difficulty even when both cases pass their individual checks.
+function menuRules(menu) {
+  return menu?.options.map((o) => [o.key, o.goal, Boolean(o.dead), menuRules(o.next)]);
+}
+
+function caseRules(c) {
+  const p = c.puzzle;
+  return [
+    c.neighbor.id, c.channel, c.scam, c.loss, c.source.url,
+    c.history.length, c.directory.length, Boolean(c.inMessageCall),
+    c.nextStep.options.map((o) => Boolean(o.correct)),
+    p && [
+      p.kind, Boolean(p.required), p.answer, p.options?.length, p.rows?.length,
+      p.lines?.length, p.sites?.length, p.url, p.number, menuRules(p.menu),
+      p.kind === "spot" ? [...p.shown].findIndex((ch, i) => ch !== p.record[i]) : undefined,
+    ],
+  ];
+}
+
+const signature = (value) => JSON.stringify(value);
 const stats = { 1: 0, 2: 0, 3: 0 };
 const kinds = {};
+if (signature(TEMPLATES.map((t) => [t.id, t.tier])) !== signature(TEMPLATES_ES.map((t) => [t.id, t.tier]))) {
+  errors.push("Spanish template IDs, order, and difficulty tiers must match the English pool.");
+}
+const spanish = new Map(TEMPLATES_ES.map((t) => [t.id, t]));
 for (const t of TEMPLATES) {
   if (![1, 2, 3].includes(t.tier)) errors.push(`${t.id}: tier must be 1-3`);
   stats[t.tier] = (stats[t.tier] || 0) + 1;
   let scams = 0;
   const seen = new Set();
   for (let seed = 1; seed <= 60; seed++) {
-    let c;
-    try { c = t.build(makeRandom(seed * 7919)); } catch (err) { errors.push(`${t.id} seed ${seed}: build threw ${err.message}`); break; }
-    for (const msg of checkCase(c, t.tier)) seen.add(msg);
-    if (c.scam) scams++;
-    if (c.puzzle) kinds[c.puzzle.kind] = (kinds[c.puzzle.kind] || 0) + 1;
+    try {
+      const randomEn = makeRandom(seed * 7919);
+      const c = t.build(randomEn);
+      for (const msg of checkCase(c, t.tier, NEIGHBORS)) seen.add(msg);
+      if (c.scam) scams++;
+      if (c.puzzle) kinds[c.puzzle.kind] = (kinds[c.puzzle.kind] || 0) + 1;
+      const localized = spanish.get(t.id);
+      if (localized) {
+        const randomEs = makeRandom(seed * 7919);
+        const es = localized.build(randomEs);
+        for (const msg of checkCase(es, t.tier, NEIGHBORS_ES)) seen.add(`es: ${msg}`);
+        if (signature(caseRules(c)) !== signature(caseRules(es)) || randomEn.next() !== randomEs.next()) {
+          seen.add(`es: gameplay differs from English (first mismatch at seed ${seed * 7919})`);
+          break;
+        }
+      }
+    } catch (err) {
+      errors.push(`${t.id} seed ${seed}: build threw ${err.message}`);
+      break;
+    }
   }
   for (const msg of seen) errors.push(`${t.id}: ${msg}`);
   t._scamRate = scams / 60;
 }
 
-for (let seed = 1; seed <= 200; seed++) {
-  try { buildRun(seed); } catch (err) { errors.push(`buildRun(${seed}) failed: ${err.message}`); break; }
+for (let seed = 1; !extra.length && seed <= 200; seed++) {
+  try {
+    const shape = (run) => run.map(({ seconds, cases }) => [seconds, cases.map((c) => [c.templateId, ...caseRules(c)])]);
+    if (signature(shape(buildRun(seed))) !== signature(shape(buildRun(seed, "es")))) {
+      errors.push(`buildRun(${seed}): gameplay differs between English and Spanish`);
+      break;
+    }
+  } catch (err) {
+    errors.push(`buildRun(${seed}) failed: ${err.message}`);
+    break;
+  }
 }
 
 console.log(`Templates: ${TEMPLATES.length} (tier1 ${stats[1]}, tier2 ${stats[2]}, tier3 ${stats[3]})`);
+console.log(`Spanish templates: ${TEMPLATES_ES.length}`);
 console.log("Twins (sometimes scam, sometimes real):", TEMPLATES.filter((t) => t._scamRate > 0 && t._scamRate < 1).map((t) => t.id).join(", ") || "none");
 console.log("Puzzle kinds (builds over 60 seeds):", JSON.stringify(kinds));
 if (errors.length) {

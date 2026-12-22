@@ -44,6 +44,10 @@ Maple Hollow's phone numbers and `.example` websites are fictional. In real life
 - **Online:** [Play Scam Shift](https://sviera91.github.io/scam-shift/) on GitHub Pages.
 - **Locally:** open `index.html` in a browser. There's no build step and nothing to install.
 
+Choose **English** or **Español** on the main menu before starting. The interface, cases, puzzles, and debriefs follow your choice. Your language and high scores are stored in the same browser; changing language doesn't clear your scores.
+
+**En español:** Elige **Español** en el menú principal. Puedes jugar toda la semana, resolver las pistas y leer los consejos en español. Las referencias enlazan a las fuentes originales.
+
 ## Project structure
 
 | File | What it does |
@@ -51,14 +55,16 @@ Maple Hollow's phone numbers and `.example` websites are fictional. In real life
 | `index.html` | Page layout and screens |
 | `style.css` | 8-bit look (PICO-8-inspired palette) |
 | `cases/core.js` | Case schema, neighbors, days, sources and the run randomizer |
-| `cases/starter.js`, `cases/medium.js`, `cases/hard.js` | Case templates by difficulty tier. Add content here |
+| `cases/starter.js`, `cases/medium.js`, `cases/hard.js` | English case templates by difficulty tier |
+| `cases/es/` | Spanish equivalents with the same template IDs, seeds, and puzzle rules |
 | `tools/check-cases.js` | Validates every case template: `node tools/check-cases.js` |
+| `i18n.js` | Dynamic interface translations and the browser's language preference |
 | `game.js` | Game logic: views, calls, scoring, debriefs |
 | `audio.js` | Music, sound effects, and the sound setting |
 | `assets/neighbors.png` | Pixel portraits and expressions for the neighbors |
 | `assets/audio/` | Local music and sound effects |
 
-Each case template is a function that builds a case from a seeded random generator. The schema is documented at the top of `cases/core.js`. Run `node tools/check-cases.js` after editing cases. To replay the same run, add `?seed=123` to the URL.
+Each case template is a function that builds a case from a seeded random generator. The schema is documented at the top of `cases/core.js`. Keep the corresponding Spanish template in sync and run `node tools/check-cases.js` after editing cases. To replay the same run in either language, add `?seed=123` to the URL.
 
 Each case references a neighbor defined in `cases/core.js`. To add a new portrait, add a column to the sprite sheet and update the `.portrait` background size and neighbor positions in `style.css`. Keep the four rows in order: worried, relieved, happy, and blinking.
 

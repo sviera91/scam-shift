@@ -14,22 +14,30 @@
 
     <header class="game-controls">
       <span class="audio-status" role="status"></span>
-      <button type="button" class="btn sound-toggle" aria-label="Music and sound effects" aria-pressed="true">SOUND ON</button>
+      <button type="button" class="btn sound-toggle" aria-label="Music and sound effects" data-es-label="Música y efectos de sonido" aria-pressed="true">SOUND ON</button>
     </header>
 
     <!-- TITLE SCREEN -->
     <section id="screen-title" class="screen active">
       <h1 class="logo">SCAM<br />SHIFT</h1>
-      <p class="tagline">Shift+Verify before you trust.</p>
-      <p class="blurb">
+      <p class="tagline" data-es="Cambia de pista. Verifica antes de confiar.">Shift+Verify before you trust.</p>
+      <p class="blurb" data-es="Estás a cargo del centro de ayuda de Maple Hollow. Tus vecinos te reenvían mensajes de texto, correos y mensajes de voz que les generan dudas. Investiga, verifica y protege al pueblo sin bloquear los mensajes legítimos.">
         You run the Maple Hollow Help Desk. Neighbors forward you strange texts,
         emails and voicemails. Investigate. Verify. Protect the town without
         blocking the real stuff.
       </p>
-      <button id="btn-start" class="btn big">START SHIFT</button>
+      <div class="language-picker">
+        <label for="language" data-es="Idioma / Language">Language / Idioma</label>
+        <select id="language" class="btn">
+          <option value="en" lang="en">English</option>
+          <option value="es" lang="es">Español</option>
+        </select>
+        <p id="language-status" role="status" class="small"></p>
+      </div>
+      <button id="btn-start" class="btn big" data-es="INICIAR TURNO">START SHIFT</button>
       <details class="howto">
-        <summary>How to play</summary>
-        <ul>
+        <summary data-es="Cómo jugar">How to play</summary>
+        <ul data-only-lang="en">
           <li>Work the desk for a week, Monday to Friday. Every run draws different cases, and some days get harder.</li>
           <li>Each day has a real-time clock. Anyone still waiting when it hits 0:00 decides on their own, and they often get it wrong.</li>
           <li>Press <kbd>SHIFT</kbd> (or click the tabs) to switch between <b>Message</b>, <b>History</b> and <b>Directory</b>.</li>
@@ -41,9 +49,21 @@
           <li>Score and Savings carry over between days. <b>QUIT</b> ends the run early. The top 10 scores are saved in this browser.</li>
           <li>Use <b>SOUND</b> to turn music and effects on or off.</li>
         </ul>
+        <ul data-only-lang="es" hidden>
+          <li>Trabaja en el centro de ayuda de lunes a viernes. Los casos cambian en cada partida y algunos días son más difíciles.</li>
+          <li>Cada día tiene un reloj en tiempo real. Si llega a 0:00, quienes sigan esperando decidirán por su cuenta y podrían equivocarse.</li>
+          <li>Pulsa <kbd>MAYÚS</kbd> (Shift) o usa las pestañas para cambiar entre <b>Mensaje</b>, <b>Historial</b> y <b>Directorio</b>.</li>
+          <li><b>VERIFICAR</b> con un contacto de confianza o <b>CONTACTAR AL REMITENTE</b> cuesta 30 segundos. No siempre te responderán.</li>
+          <li>Usa las herramientas 🔍 para analizar enlaces, revisar estados de cuenta, reconstruir cartas y recorrer menús telefónicos. Equivocarte cuesta tiempo. En los casos difíciles contienen la <b>PISTA CLAVE</b>.</li>
+          <li>Decide si el mensaje es <b>LEGÍTIMO</b> o una <b>ESTAFA</b> (+100 / −100). Si es una estafa, elige el paso más seguro (+50 / −50).</li>
+          <li>Termina temprano para ganar 1 punto por segundo restante. El reloj se detiene mientras lees el resultado.</li>
+          <li>El pueblo empieza con $5,000 de ahorros. Las pérdidas crecen cada día. Si los ahorros llegan a $0, el centro de ayuda cierra y la partida termina.</li>
+          <li>Los puntos y ahorros se mantienen de un día al siguiente. Con <b>SALIR</b> puedes terminar antes. Las 10 mejores puntuaciones se guardan en este navegador.</li>
+          <li>Usa <b>SONIDO</b> para activar o desactivar la música y los efectos.</li>
+        </ul>
       </details>
       <details class="howto leaderboard" open>
-        <summary>Top scores</summary>
+        <summary data-es="Mejores puntuaciones">Top scores</summary>
         <ol id="title-board" class="board"></ol>
       </details>
     </section>
@@ -53,23 +73,23 @@
       <h2 id="intro-title" tabindex="-1"></h2>
       <p id="intro-text"></p>
       <p id="intro-progress" class="small"></p>
-      <button id="btn-begin" class="btn big">OPEN THE DESK</button>
+      <button id="btn-begin" class="btn big" data-es="ABRIR EL CENTRO">OPEN THE DESK</button>
     </section>
 
     <!-- DESK (main gameplay) -->
     <section id="screen-desk" class="screen">
       <header class="hud">
         <span id="hud-shift"></span>
-        <span class="hud-timer" role="timer" aria-label="Time left">⏱ <b id="hud-timer"></b></span>
-        <span>⭐ Score <b id="hud-score"></b></span>
-        <span>💰 Savings <b id="hud-savings"></b></span>
+        <span class="hud-timer" role="timer" aria-label="Time left" data-es-label="Tiempo restante">⏱ <b id="hud-timer"></b></span>
+        <span>⭐ <span data-es="Puntos">Score</span> <b id="hud-score"></b></span>
+        <span>💰 <span data-es="Ahorros">Savings</span> <b id="hud-savings"></b></span>
         <span id="hud-case"></span>
-        <button type="button" id="btn-quit" class="btn quit">QUIT</button>
+        <button type="button" id="btn-quit" class="btn quit" data-es="SALIR">QUIT</button>
       </header>
 
       <div class="desk-scene" aria-hidden="true">
         <div class="scene-window"><span class="scene-sun"></span></div>
-        <div class="scene-sign"><span>MAPLE HOLLOW</span><strong>HELP DESK</strong></div>
+        <div class="scene-sign"><span>MAPLE HOLLOW</span><strong data-es="CENTRO DE AYUDA">HELP DESK</strong></div>
         <div class="scene-board"></div>
         <div class="scene-plant"></div>
         <div id="scene-portrait" class="scene-person"></div>
@@ -80,7 +100,7 @@
       </div>
       <div class="scene-caption" aria-live="polite" aria-atomic="true">
         <div>
-          <span class="scene-caption-label">NOW HELPING</span>
+          <span class="scene-caption-label" data-es="EN ATENCIÓN">NOW HELPING</span>
           <span class="scene-identity"><strong id="scene-name"></strong><span id="scene-role"></span></span>
         </div>
         <span id="scene-mood" class="scene-mood"></span>
@@ -90,23 +110,23 @@
         <p id="ticket-resident"></p>
       </div>
 
-      <nav class="tabs" role="tablist">
-        <button class="tab" data-view="message" role="tab">MESSAGE</button>
-        <button class="tab" data-view="history" role="tab">HISTORY</button>
-        <button class="tab" data-view="directory" role="tab">DIRECTORY</button>
-        <span class="hint">press <kbd>SHIFT</kbd> to switch</span>
+      <nav class="tabs" role="tablist" aria-label="Case evidence" data-es-label="Evidencia del caso">
+        <button class="tab" data-view="message" role="tab" data-es="MENSAJE">MESSAGE</button>
+        <button class="tab" data-view="history" role="tab" data-es="HISTORIAL">HISTORY</button>
+        <button class="tab" data-view="directory" role="tab" data-es="DIRECTORIO">DIRECTORY</button>
+        <span class="hint"><span data-es="pulsa">press</span> <kbd data-es="MAYÚS">SHIFT</kbd> <span data-es="para cambiar">to switch</span></span>
       </nav>
 
       <div id="panel" class="panel" aria-live="polite"></div>
 
       <footer id="actions-verdict" class="actions">
-        <button class="btn good" id="btn-legit">LEGIT</button>
-        <button class="btn bad" id="btn-scam">SCAM</button>
+        <button class="btn good" id="btn-legit" data-es="LEGÍTIMO">LEGIT</button>
+        <button class="btn bad" id="btn-scam" data-es="ESTAFA">SCAM</button>
       </footer>
       <footer id="actions-step" class="actions step-choice" hidden>
         <p id="step-prompt" class="step-prompt" tabindex="-1"></p>
         <div id="step-options" class="step-options"></div>
-        <button class="btn link" id="btn-back">← back</button>
+        <button class="btn link" id="btn-back" data-es="← volver">← back</button>
       </footer>
     </section>
 
@@ -114,10 +134,10 @@
     <section id="screen-summary" class="screen">
       <h2 id="summary-title" tabindex="-1">DAY COMPLETE</h2>
       <article id="summary-gazette" class="gazette" hidden>
-        <p class="gazette-masthead">THE MAPLE HOLLOW GAZETTE</p>
+        <p class="gazette-masthead" data-es="LA GACETA DE MAPLE HOLLOW">THE MAPLE HOLLOW GAZETTE</p>
         <p id="gazette-date" class="gazette-date"></p>
         <h3 id="gazette-headline" class="gazette-headline"></h3>
-        <div class="gazette-photo" aria-hidden="true"><span class="gazette-sign">HELP DESK</span><span class="gazette-stamp"></span></div>
+        <div class="gazette-photo" aria-hidden="true"><span class="gazette-sign" data-es="CENTRO DE AYUDA">HELP DESK</span><span class="gazette-stamp"></span></div>
         <p id="gazette-sub" class="gazette-sub"></p>
       </article>
       <p id="summary-stars" class="stars"></p>
@@ -125,26 +145,31 @@
       <p id="summary-stats"></p>
       <p id="summary-progress" class="small"></p>
       <div id="summary-leaderboard" hidden>
-        <h3>Top scores</h3>
+        <h3 data-es="Mejores puntuaciones">Top scores</h3>
         <form id="lb-form" class="lb-form">
-          <label for="lb-name">Initials</label>
+          <label for="lb-name" data-es="Iniciales">Initials</label>
           <input id="lb-name" maxlength="3" autocomplete="off" spellcheck="false" />
-          <button type="submit" class="btn good">SAVE SCORE</button>
+          <button type="submit" class="btn good" data-es="GUARDAR PUNTUACIÓN">SAVE SCORE</button>
         </form>
         <p id="lb-status" class="small" role="status"></p>
         <ol id="summary-board" class="board"></ol>
       </div>
-      <h3>Field notes for real life</h3>
+      <h3 data-es="Consejos para la vida real">Field notes for real life</h3>
       <ul id="summary-notes" class="notes"></ul>
-      <p class="small">
+      <p class="small" data-only-lang="en">
         Got a scam message in real life? Report it at
         <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener">ReportFraud.ftc.gov</a>
         and forward spam texts to 7726 (SPAM).
       </p>
+      <p class="small" data-only-lang="es" hidden>
+        ¿Te llegó un mensaje fraudulento? En EE. UU., repórtalo en
+        <a href="https://reportefraude.ftc.gov/" target="_blank" rel="noopener">ReporteFraude.ftc.gov</a>
+        y reenvía los mensajes de texto no deseados al 7726 (SPAM).
+      </p>
       <div class="summary-actions">
-        <button id="btn-next-shift" class="btn good big" hidden>NEXT DAY</button>
+        <button id="btn-next-shift" class="btn good big" data-es="SIGUIENTE DÍA" hidden>NEXT DAY</button>
         <button id="btn-restart" class="btn big">START OVER</button>
-        <button id="btn-main-menu" class="btn big" hidden>MAIN MENU</button>
+        <button id="btn-main-menu" class="btn big" data-es="MENÚ PRINCIPAL" hidden>MAIN MENU</button>
       </div>
     </section>
 
@@ -154,7 +179,7 @@
   <dialog id="debrief" aria-labelledby="debrief-title">
     <div class="debrief-header">
       <h2 id="debrief-title" tabindex="-1" autofocus></h2>
-      <button type="button" class="btn sound-toggle" aria-label="Music and sound effects" aria-pressed="true">SOUND ON</button>
+      <button type="button" class="btn sound-toggle" aria-label="Music and sound effects" data-es-label="Música y efectos de sonido" aria-pressed="true">SOUND ON</button>
     </div>
     <span class="audio-status" role="status"></span>
     <div class="debrief-neighbor">
@@ -169,32 +194,32 @@
     <h3 id="debrief-tells-title"></h3>
     <ul id="debrief-tells"></ul>
     <p class="tip">💡 <span id="debrief-tip"></span></p>
-    <p class="small">Source: <a id="debrief-source" target="_blank" rel="noopener"></a></p>
-    <p class="small">⏸ The clock is paused while you read.</p>
+    <p class="small"><span data-es="Fuente:">Source:</span> <a id="debrief-source" target="_blank" rel="noopener"></a></p>
+    <p class="small" data-es="⏸ El reloj está en pausa mientras lees.">⏸ The clock is paused while you read.</p>
     <button id="btn-next" class="btn big">NEXT CASE</button>
   </dialog>
 
   <!-- TIME'S UP POPUP (neighbors still waiting decide on their own) -->
   <dialog id="timeout" aria-labelledby="timeout-title">
     <div class="debrief-header">
-      <h2 id="timeout-title" class="wrong" tabindex="-1" autofocus>⏰ DESK CLOSED</h2>
-      <button type="button" class="btn sound-toggle" aria-label="Music and sound effects" aria-pressed="true">SOUND ON</button>
+      <h2 id="timeout-title" class="wrong" tabindex="-1" autofocus data-es="⏰ CENTRO CERRADO">⏰ DESK CLOSED</h2>
+      <button type="button" class="btn sound-toggle" aria-label="Music and sound effects" data-es-label="Música y efectos de sonido" aria-pressed="true">SOUND ON</button>
     </div>
     <span class="audio-status" role="status"></span>
     <p id="timeout-summary"></p>
     <ul id="timeout-list" class="alone-list"></ul>
-    <p class="small">Open each card to learn what they should have spotted. No timer here.</p>
+    <p class="small" data-es="Abre cada tarjeta para ver qué señales pasaron por alto. Aquí no hay límite de tiempo.">Open each card to learn what they should have spotted. No timer here.</p>
     <button id="btn-timeout-done" class="btn big">SEE SHIFT SUMMARY</button>
   </dialog>
 
   <!-- QUIT CONFIRMATION -->
   <dialog id="quit" aria-labelledby="quit-title">
-    <h2 id="quit-title" tabindex="-1" autofocus>CLOSE THE DESK?</h2>
-    <p>This ends the whole run. Neighbors still waiting will have to fend for themselves.</p>
-    <p class="small">Your score so far can still go on the leaderboard. The clock is paused.</p>
+    <h2 id="quit-title" tabindex="-1" autofocus data-es="¿CERRAR EL CENTRO?">CLOSE THE DESK?</h2>
+    <p data-es="Esto termina la partida. Los vecinos que aún esperan tendrán que decidir por su cuenta.">This ends the whole run. Neighbors still waiting will have to fend for themselves.</p>
+    <p class="small" data-es="Todavía puedes guardar tu puntuación en la tabla. El reloj está en pausa.">Your score so far can still go on the leaderboard. The clock is paused.</p>
     <div class="summary-actions">
-      <button id="btn-quit-cancel" class="btn good">KEEP WORKING</button>
-      <button id="btn-quit-confirm" class="btn bad">QUIT RUN</button>
+      <button id="btn-quit-cancel" class="btn good" data-es="SEGUIR TRABAJANDO">KEEP WORKING</button>
+      <button id="btn-quit-confirm" class="btn bad" data-es="ABANDONAR PARTIDA">QUIT RUN</button>
     </div>
   </dialog>
 
@@ -202,6 +227,10 @@
   <script src="cases/starter.js"></script>
   <script src="cases/medium.js"></script>
   <script src="cases/hard.js"></script>
+  <script src="cases/es/starter.js"></script>
+  <script src="cases/es/medium.js"></script>
+  <script src="cases/es/hard.js"></script>
+  <script src="i18n.js"></script>
   <script src="audio.js"></script>
   <script src="game.js"></script>
 </body>
