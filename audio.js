@@ -35,14 +35,14 @@ const sound = (() => {
 
   function updateStatus() {
     const message = playbackErrors.size
-      ? "Sound couldn't play. Try turning it off and on."
-      : storageWarning ? "Sound preference can't be saved in this browser." : "";
+      ? tr("Sound couldn't play. Try turning it off and on.")
+      : storageWarning ? tr("Sound preference can't be saved in this browser.") : "";
     document.querySelectorAll(".audio-status").forEach((node) => { node.textContent = message; });
   }
 
   function updateButtons() {
     document.querySelectorAll(".sound-toggle").forEach((button) => {
-      button.textContent = `SOUND ${enabled ? "ON" : "OFF"}`;
+      button.textContent = tr(enabled ? "SOUND ON" : "SOUND OFF");
       button.setAttribute("aria-pressed", String(enabled));
     });
   }
@@ -96,10 +96,14 @@ const sound = (() => {
     if (document.hidden) pauseAll();
     else if (started && enabled) play(music, "music");
   });
-  updateButtons();
-  updateStatus();
+  function render() {
+    updateButtons();
+    updateStatus();
+  }
+  render();
 
   return {
+    render,
     start() {
       started = true;
       if (music.paused) play(music, "music");

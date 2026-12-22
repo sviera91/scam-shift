@@ -90,6 +90,9 @@ kbd {
 }
 .tagline { color: var(--blue); font-size: 26px; }
 .blurb { max-width: 560px; margin: 16px auto 28px; color: var(--muted); }
+.language-picker { margin: 0 auto 20px; }
+.language-picker label { display: block; margin-bottom: 6px; color: var(--muted); }
+#language-status:empty { display: none; }
 .howto { max-width: 560px; margin: 28px auto 0; text-align: left; }
 .howto summary { cursor: pointer; color: var(--yellow); }
 
@@ -420,6 +423,7 @@ kbd {
 .panel {
   min-height: 280px;
   padding: 16px 20px;
+  overflow-wrap: anywhere;
   background: var(--paper);
   color: var(--night);
   border: var(--px) solid var(--paper);
@@ -573,6 +577,9 @@ kbd {
 .gazette[data-status="quit"] .gazette-stamp::after { content: "BACK NEVER"; font-size: 12px; }
 .gazette[data-status="complete"] .gazette-stamp { color: var(--green); }
 .gazette[data-status="complete"] .gazette-stamp::after { content: "OPEN"; }
+html[lang="es"] .gazette[data-status="gameover"] .gazette-stamp::after { content: "CERRADO"; }
+html[lang="es"] .gazette[data-status="quit"] .gazette-stamp::after { content: "NO VOLVEMOS"; }
+html[lang="es"] .gazette[data-status="complete"] .gazette-stamp::after { content: "ABIERTO"; }
 .gazette-sub { margin: 0; font-size: 20px; text-align: left; }
 .board li.ended .lb-detail { color: var(--peach); }
 #summary-title.wrong { color: var(--red); }

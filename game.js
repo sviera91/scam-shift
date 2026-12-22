@@ -87,16 +87,16 @@ function shuffle(list) {
 function addScore(points) {
   state.score += points;
   state.dayScore += points;
-  return formatPoints(points) + " pts";
+  return tr("{0} pts", formatPoints(points));
 }
 
 function loseSavings(amount) {
   const before = state.savings;
   state.savings = Math.max(0, state.savings - amount);
   if (before > 0 && state.savings === 0) state.bankrupt = true;
-  if (before > amount) return `The town lost ${formatMoney(amount)}.`;
-  if (before > 0) return `A ${formatMoney(amount)} loss wiped out the town's last ${formatMoney(before)}.`;
-  return `The ${formatMoney(amount)} loss happened after town savings had run out.`;
+  if (before > amount) return tr("The town lost {0}.", formatMoney(amount));
+  if (before > 0) return tr("A {0} loss wiped out the town's last {1}.", formatMoney(amount), formatMoney(before));
+  return tr("The {0} loss happened after town savings had run out.", formatMoney(amount));
 }
 
 // ---------- Day timer ----------
@@ -160,7 +160,7 @@ function renderHud() {
   $("#hud-score").textContent = state.score;
   $("#hud-savings").textContent = formatMoney(state.savings);
   $("#hud-savings").parentElement.classList.toggle("low", state.savings < START_SAVINGS * 0.3);
-  $("#hud-case").textContent = `CASE ${state.caseIndex + 1}/${day.cases.length}`;
+  $("#hud-case").textContent = tr("CASE {0}/{1}", state.caseIndex + 1, day.cases.length);
 }
 
 function makePortrait(neighbor, mood) {
@@ -185,7 +185,7 @@ function renderScene(c, mood = "worried") {
   portrait.dataset.mood = mood;
   $("#scene-name").textContent = c.neighbor.name;
   $("#scene-role").textContent = c.neighbor.role;
-  $("#scene-mood").textContent = MOODS[mood].label;
+  $("#scene-mood").textContent = tr(MOODS[mood].label);
   $("#scene-mood").dataset.mood = mood;
 }
 
@@ -252,11 +252,11 @@ const PUZZLES = {
     [...p.record].forEach((ch) => grid.append(el("span", { className: "spot-cell" }, ch)));
     grid.append(el("span", { className: "spot-label" }, p.shownLabel));
     [...p.shown].forEach((ch, i) => grid.append(puzzleButton(ch, () => answerPuzzle(i === diff), "spot-cell spot-pick")));
-    grid.querySelectorAll(".spot-pick").forEach((btn, i) => btn.setAttribute("aria-label", `Character ${i + 1}: ${btn.textContent}`));
+    grid.querySelectorAll(".spot-pick").forEach((btn, i) => btn.setAttribute("aria-label", tr("Character {0}: {1}", i + 1, btn.textContent)));
     return [
-      el("p", { className: "small" }, "Click the first character that's different, or choose THEY MATCH."),
+      el("p", { className: "small" }, tr("Click the first character that's different, or choose THEY MATCH.")),
       el("div", { className: "spot-scroll" }, grid),
-      puzzleButton("THEY MATCH", () => answerPuzzle(diff === -1)),
+      puzzleButton(tr("THEY MATCH"), () => answerPuzzle(diff === -1)),
     ];
   },
 
@@ -264,7 +264,7 @@ const PUZZLES = {
     const bar = el("div", { className: "link-bar" }, linkParts(p).map((part) => part.pick
       ? puzzleButton(part.text, () => answerPuzzle(part.owner), "link-part")
       : el("span", { className: "link-sep" }, part.text)));
-    return [el("p", { className: "small" }, "Click the part of the address that shows who really owns the website."), bar];
+    return [el("p", { className: "small" }, tr("Click the part of the address that shows who really owns the website.")), bar];
   },
 
   phonetree(p) {
@@ -272,48 +272,48 @@ const PUZZLES = {
     const pad = el("div", { className: "keypad" }, [..."123456789*0#"].map((key) =>
       puzzleButton(key, () => pressKey(p, key), "keypad-key")));
     return [
-      el("p", { className: "phone-dial" }, `📞 ${p.number}${pz.keys ? ` · pressed ${[...pz.keys].join(" ")}` : ""}`),
+      el("p", { className: "phone-dial" }, `📞 ${p.number}${pz.keys ? tr(" · pressed {0}", [...pz.keys].join(" ")) : ""}`),
       el("p", { className: "phone-say" }, `"${pz.node.say}"`),
       pad,
-      puzzleButton("HANG UP & REDIAL", () => redial(p), "btn redial"),
+      puzzleButton(tr("HANG UP & REDIAL"), () => redial(p), "btn redial"),
     ];
   },
 
   audit: (p) => [
-    el("p", { className: "small" }, "Click the line that doesn't belong. Check History for what's expected."),
+    el("p", { className: "small" }, tr("Click the line that doesn't belong. Check History for what's expected.")),
     el("div", { className: "audit" }, p.rows.map((row, i) => puzzleButton([
       el("span", {}, row.date), el("span", {}, row.desc), el("span", { className: "audit-amount" }, row.amount),
     ], () => answerPuzzle(i === p.answer), "audit-row"))),
-    noneButton(p, "ALL CHECK OUT"),
+    noneButton(p, tr("ALL CHECK OUT")),
   ],
 
   story: (p) => [
-    el("p", { className: "small" }, "Click the line that contradicts what's on file. Press SHIFT to check History."),
+    el("p", { className: "small" }, tr("Click the line that contradicts what's on file. Press SHIFT to check History.")),
     el("div", { className: "story" }, p.lines.map((line, i) => puzzleButton(`“${line}”`, () => answerPuzzle(i === p.answer), "story-line"))),
-    noneButton(p, "STORY HOLDS UP"),
+    noneButton(p, tr("STORY HOLDS UP")),
   ],
 
   shred(p) {
     const pz = state.puzzle;
     const built = el("div", { className: "shred-built" }, pz.placed
       ? p.lines.slice(0, pz.placed).map((line) => el("p", { className: "strip placed" }, line))
-      : el("p", { className: "shred-empty" }, "Pick the strip that goes at the top."));
+      : el("p", { className: "shred-empty" }, tr("Pick the strip that goes at the top.")));
     const pile = el("div", { className: "shred-pile" }, pz.order.filter((i) => i >= pz.placed).map((i, n) => {
       const strip = puzzleButton(p.lines[i], () => placeStrip(p, i), "strip");
       strip.style.setProperty("--tilt", `${((i * 7 + n * 3) % 5) - 2}deg`);
       return strip;
     }));
-    return [el("p", { className: "small" }, `Rebuild it top to bottom (${pz.placed}/${p.lines.length}).`), built, pile];
+    return [el("p", { className: "small" }, tr("Rebuild it top to bottom ({0}/{1}).", pz.placed, p.lines.length)), built, pile];
   },
 
   site: (p) => [
-    el("p", { className: "small" }, "Compare them closely. Which one is fake?"),
+    el("p", { className: "small" }, tr("Compare them closely. Which one is fake?")),
     el("div", { className: "sites" }, p.sites.map((s, i) => el("div", { className: "site-card" }, [
       el("div", { className: "site-bar" }, [el("span", { className: "site-dots", ariaHidden: "true" }, "●●●"), el("span", { className: "site-url" }, s.url)]),
       el("div", { className: "site-body" }, [el("p", { className: "site-title" }, s.title), ...s.lines.map((line) => el("p", {}, line))]),
-      puzzleButton(`SITE ${"ABC"[i]} IS FAKE`, () => answerPuzzle(i === p.answer)),
+      puzzleButton(tr("SITE {0} IS FAKE", "ABC"[i]), () => answerPuzzle(i === p.answer)),
     ]))),
-    noneButton(p, "BOTH ARE REAL"),
+    noneButton(p, tr("BOTH ARE REAL")),
   ],
 };
 
@@ -336,7 +336,7 @@ function togglePuzzle() {
   focusPuzzle(".puzzle button");
 }
 
-function answerPuzzle(isRight, missText = "Not quite.") {
+function answerPuzzle(isRight, missText = tr("Not quite.")) {
   if (!state.running) return;
   if (isRight) {
     state.puzzle.solved = true;
@@ -347,7 +347,7 @@ function answerPuzzle(isRight, missText = "Not quite.") {
     $("#panel .clue")?.focus();
     return;
   }
-  missPuzzle(`${missText} -${PUZZLE_MISS_SECONDS}s. Look again.`, PUZZLE_MISS_SECONDS);
+  missPuzzle(tr("{0} -{1}s. Look again.", missText, PUZZLE_MISS_SECONDS), PUZZLE_MISS_SECONDS);
 }
 
 function missPuzzle(feedback, seconds) {
@@ -364,13 +364,13 @@ function pressKey(p, key) {
   if (!state.running) return;
   const pz = state.puzzle;
   const option = pz.node.options.find((o) => o.key === key);
-  if (!option) return missPuzzle(`"Sorry, that's not a valid option." -${PHONE_INVALID_SECONDS}s`, PHONE_INVALID_SECONDS);
+  if (!option) return missPuzzle(tr("\"Sorry, that's not a valid option.\" -{0}s", PHONE_INVALID_SECONDS), PHONE_INVALID_SECONDS);
   pz.keys += key;
   if (option.goal) return answerPuzzle(true);
   if (option.dead) {
     pz.node = p.menu;
     pz.keys = "";
-    return missPuzzle(`${option.dead} You're back at the main menu. -${PHONE_DEAD_END_SECONDS}s`, PHONE_DEAD_END_SECONDS);
+    return missPuzzle(tr("{0} You're back at the main menu. -{1}s", option.dead, PHONE_DEAD_END_SECONDS), PHONE_DEAD_END_SECONDS);
   }
   pz.node = option.next;
   pz.feedback = "";
@@ -389,7 +389,7 @@ function redial(p) {
 
 function placeStrip(p, i) {
   if (!state.running) return;
-  if (i !== state.puzzle.placed) return answerPuzzle(false, "That strip doesn't go there.");
+  if (i !== state.puzzle.placed) return answerPuzzle(false, tr("That strip doesn't go there."));
   state.puzzle.placed++;
   if (state.puzzle.placed === p.lines.length) return answerPuzzle(true);
   state.puzzle.feedback = "";
@@ -400,7 +400,7 @@ function placeStrip(p, i) {
 
 function renderMessage(c) {
   const nodes = [
-    el("p", { className: "meta" }, `${CHANNEL_LABELS[c.channel]} · from ${c.from}`),
+    el("p", { className: "meta" }, tr("{0} · from {1}", tr(CHANNEL_LABELS[c.channel]), c.from)),
     el("p", { className: "body" }, c.body),
   ];
   const tools = el("div", { className: "tools" });
@@ -409,13 +409,13 @@ function renderMessage(c) {
       nodes.push(el("div", { className: "clue" }, "🔓 " + c.puzzle.reward));
     } else {
       const btn = el("button", { className: "btn tool", ariaExpanded: String(state.puzzle.open) }, `🔍 ${c.puzzle.tool}`);
-      if (c.puzzle.required) btn.append(el("span", { className: "key-tag" }, "KEY EVIDENCE"));
+      if (c.puzzle.required) btn.append(el("span", { className: "key-tag" }, tr("KEY EVIDENCE")));
       btn.addEventListener("click", togglePuzzle);
       tools.append(btn);
     }
   }
   if (c.inMessageCall && !state.calls.inMessage) {
-    tools.append(costButton("CONTACT SENDER", VERIFY_SECONDS, () => makeCall("inMessage")));
+    tools.append(costButton(tr("CONTACT SENDER"), VERIFY_SECONDS, () => makeCall("inMessage")));
   }
   if (tools.children.length) nodes.push(tools);
   if (c.puzzle && state.puzzle.open && !state.puzzle.solved) nodes.push(renderPuzzle(c.puzzle));
@@ -425,30 +425,30 @@ function renderMessage(c) {
 
 function lockedHint(c) {
   return c.puzzle?.required && !state.puzzle.solved
-    ? [el("p", { className: "locked-hint" }, `🔒 Key evidence is locked. Use 🔍 ${c.puzzle.tool} on the Message tab.`)]
+    ? [el("p", { className: "locked-hint" }, tr("🔒 Key evidence is locked. Use 🔍 {0} on the Message tab.", c.puzzle.tool))]
     : [];
 }
 
 function renderHistory(c) {
   const items = c.history.map((h) => el("li", {}, h));
   if (c.puzzle && state.puzzle.solved) items.push(el("li", { className: "clue-item" }, "🔓 " + c.puzzle.reward));
-  const list = items.length ? el("ul", {}, items) : el("p", { className: "empty" }, "No history on file.");
+  const list = items.length ? el("ul", {}, items) : el("p", { className: "empty" }, tr("No history on file."));
   return [list, ...lockedHint(c)];
 }
 
 function renderDirectory(c) {
-  const nodes = [el("p", { className: "meta" }, "Trusted contacts. Verify using info you KNOW is real.")];
+  const nodes = [el("p", { className: "meta" }, tr("Trusted contacts. Verify using info you KNOW is real."))];
   c.directory.forEach((entry, i) => {
     const key = "dir" + i;
     const row = el("div", { className: "entry" }, [
       el("span", {}, [el("b", {}, entry.name), " · " + entry.contact]),
     ]);
-    if (!state.calls[key]) row.append(costButton("VERIFY", VERIFY_SECONDS, () => makeCall(key)));
+    if (!state.calls[key]) row.append(costButton(tr("VERIFY"), VERIFY_SECONDS, () => makeCall(key)));
     nodes.push(row);
     if (state.calls[key]) nodes.push(callResult(entry.result));
   });
-  if (!c.directory.length) nodes.push(el("p", { className: "empty" }, "No trusted contacts on file for this one."));
-  if (!canSpend(VERIFY_SECONDS)) nodes.push(el("p", { className: "empty" }, "Not enough time left to verify."));
+  if (!c.directory.length) nodes.push(el("p", { className: "empty" }, tr("No trusted contacts on file for this one.")));
+  if (!canSpend(VERIFY_SECONDS)) nodes.push(el("p", { className: "empty" }, tr("Not enough time left to verify.")));
   return [...nodes, ...lockedHint(c)];
 }
 
@@ -517,17 +517,17 @@ function decide(verdict, step) {
   let stepResult = null;
 
   if (c.scam && saidScam) {
-    parts.push(`Scam spotted! ${addScore(POINTS.verdict)}.`);
+    parts.push(tr("Scam spotted! {0}.", addScore(POINTS.verdict)));
     stepResult = { chosen: step, right: step.correct };
     parts.push(step.correct
-      ? `Right next step: ${addScore(POINTS.step)}.`
-      : `But that next step could still hurt: ${addScore(POINTS.stepMiss)}.`);
+      ? tr("Right next step: {0}.", addScore(POINTS.step))
+      : tr("But that next step could still hurt: {0}.", addScore(POINTS.stepMiss)));
   } else if (c.scam) {
-    parts.push(`It was a scam. ${loseSavings(c.loss)} ${addScore(POINTS.wrong)}.`);
+    parts.push(tr("It was a scam. {0} {1}.", loseSavings(c.loss), addScore(POINTS.wrong)));
   } else if (saidScam) {
-    parts.push(`That one was real. ${c.missedCost} ${addScore(POINTS.wrong)}.`);
+    parts.push(tr("That one was real. {0} {1}.", c.missedCost, addScore(POINTS.wrong)));
   } else {
-    parts.push(`Correct, it was legit! ${addScore(POINTS.verdict)}.`);
+    parts.push(tr("Correct, it was legit! {0}.", addScore(POINTS.verdict)));
   }
 
   if (verdictRight) {
@@ -550,9 +550,9 @@ function renderStepReview(c, stepResult) {
     return;
   }
   const best = bestStep(c);
-  const items = [el("h3", {}, "The safest next step")];
+  const items = [el("h3", {}, tr("The safest next step"))];
   if (stepResult && !stepResult.right) {
-    items.push(el("p", { className: "wrong" }, `✘ You chose: ${stepResult.chosen.text}`));
+    items.push(el("p", { className: "wrong" }, tr("✘ You chose: {0}", stepResult.chosen.text)));
     items.push(el("p", { className: "small" }, stepResult.chosen.why));
   }
   items.push(el("p", { className: "correct" }, `✔ ${best.text}`));
@@ -561,19 +561,24 @@ function renderStepReview(c, stepResult) {
   box.hidden = false;
 }
 
+function fillSource(link, source) {
+  link.textContent = locale === "es" ? tr("Original reference") : source.label;
+  link.title = source.label;
+  link.href = source.url;
+  return link;
+}
+
 function fillLesson(prefix, c) {
-  $(`#${prefix}-tells-title`).textContent = c.scam ? "The tells" : "Why it was legit";
+  $(`#${prefix}-tells-title`).textContent = tr(c.scam ? "The tells" : "Why it was legit");
   $(`#${prefix}-tells`).replaceChildren(...c.tells.map((t) => el("li", {}, t)));
   $(`#${prefix}-tip`).textContent = c.tip;
-  const src = $(`#${prefix}-source`);
-  src.textContent = c.source.label;
-  src.href = c.source.url;
+  fillSource($(`#${prefix}-source`), c.source);
 }
 
 function continueLabel(last) {
-  if (state.bankrupt) return "READ THE NEWS 📰";
-  if (!last) return "NEXT CASE";
-  return isLastDay() ? "FINISH THE WEEK" : "END DAY";
+  if (state.bankrupt) return tr("READ THE NEWS 📰");
+  if (!last) return tr("NEXT CASE");
+  return tr(isLastDay() ? "FINISH THE WEEK" : "END DAY");
 }
 
 function showDebrief(c, verdictRight, stepResult, outcome) {
@@ -582,11 +587,11 @@ function showDebrief(c, verdictRight, stepResult, outcome) {
   renderScene(c, mood);
   $("#debrief-portrait").replaceChildren(makePortrait(c.neighbor, mood));
   $("#debrief-name").textContent = c.neighbor.name;
-  $("#debrief-reaction").textContent = MOODS[mood].reaction;
+  $("#debrief-reaction").textContent = tr(MOODS[mood].reaction);
   const title = $("#debrief-title");
-  title.textContent = fullyRight ? "GOOD CALL!" : verdictRight ? "HALF RIGHT…" : "NOT QUITE…";
+  title.textContent = tr(fullyRight ? "GOOD CALL!" : verdictRight ? "HALF RIGHT…" : "NOT QUITE…");
   title.className = fullyRight ? "correct" : verdictRight ? "partial" : "wrong";
-  $("#debrief-outcome").textContent = outcome + (state.bankrupt ? " Town savings are gone." : "");
+  $("#debrief-outcome").textContent = outcome + (state.bankrupt ? tr(" Town savings are gone.") : "");
   renderStepReview(c, stepResult);
   fillLesson("debrief", c);
   $("#btn-next").textContent = continueLabel(state.caseIndex === currentDay().cases.length - 1);
@@ -642,33 +647,33 @@ function timeUp() {
     let points = 0;
     if (luckyRight) {
       outcome = c.scam
-        ? `${c.neighbor.name} got suspicious and ignored it. Lucky this time.`
-        : `${c.neighbor.name} trusted it, and it was real. Lucky!`;
+        ? tr("{0} got suspicious and ignored it. Lucky this time.", c.neighbor.name)
+        : tr("{0} trusted it, and it was real. Lucky!", c.neighbor.name);
     } else if (c.scam) {
       points = POINTS.wrong;
-      outcome = `${c.neighbor.name} fell for it. ${loseSavings(c.loss)}`;
+      outcome = tr("{0} fell for it. {1}", c.neighbor.name, loseSavings(c.loss));
     } else {
       points = POINTS.wrong;
-      outcome = `${c.neighbor.name} thought it was a scam and ignored it. ${c.missedCost}`;
+      outcome = tr("{0} thought it was a scam and ignored it. {1}", c.neighbor.name, c.missedCost);
     }
     if (points) addScore(points);
     state.notes.push(c.tip);
     const mood = luckyRight ? (c.scam ? "relieved" : "happy") : "worried";
     const lesson = el("details", { className: "alone-lesson" }, [
-      el("summary", {}, c.scam ? "It was a scam: the tells" : "It was real: why"),
+      el("summary", {}, tr(c.scam ? "It was a scam: the tells" : "It was real: why")),
       el("ul", {}, c.tells.map((t) => el("li", {}, t))),
-      ...(c.scam ? [el("p", { className: "small" }, `Safest next step: ${bestStep(c).text}`)] : []),
+      ...(c.scam ? [el("p", { className: "small" }, tr("Safest next step: {0}", bestStep(c).text))] : []),
       el("p", { className: "tip" }, "💡 " + c.tip),
-      el("p", { className: "small" }, ["Source: ", el("a", { href: c.source.url, target: "_blank", rel: "noopener" }, c.source.label)]),
+      el("p", { className: "small" }, [tr("Source: "), fillSource(el("a", { target: "_blank", rel: "noopener" }), c.source)]),
     ]);
     const portrait = makePortrait(c.neighbor, "worried");
     const card = el("li", { className: "alone-card" }, [
       portrait,
       el("div", {}, [
         el("p", { className: "reaction-name" }, c.neighbor.name),
-        el("p", { className: "alone-thinking" }, "Deciding alone…"),
+        el("p", { className: "alone-thinking" }, tr("Deciding alone…")),
         el("div", { className: "alone-reveal" }, [
-          el("p", { className: "alone-outcome" }, [outcome, " ", el("b", { className: points ? "wrong" : "" }, points ? `${points} pts` : "0 pts")]),
+          el("p", { className: "alone-outcome" }, [outcome, " ", el("b", { className: points ? "wrong" : "" }, tr("{0} pts", points))]),
           lesson,
         ]),
       ]),
@@ -684,11 +689,11 @@ function timeUp() {
   });
 
   $("#timeout-summary").textContent = remaining.length === 1
-    ? "1 neighbor couldn't wait any longer and decided on their own."
-    : `${remaining.length} neighbors couldn't wait any longer and decided on their own.`;
+    ? tr("1 neighbor couldn't wait any longer and decided on their own.")
+    : tr("{0} neighbors couldn't wait any longer and decided on their own.", remaining.length);
   $("#timeout-list").replaceChildren(...cards);
   const done = $("#btn-timeout-done");
-  done.textContent = state.bankrupt ? "READ THE NEWS 📰" : isLastDay() ? "FINISH THE WEEK" : "SEE DAY SUMMARY";
+  done.textContent = tr(state.bankrupt ? "READ THE NEWS 📰" : isLastDay() ? "FINISH THE WEEK" : "SEE DAY SUMMARY");
   done.disabled = true;
   revealTimers.push(setTimeout(() => { done.disabled = false; }, (cards.length - 1) * 900 + 800));
   renderHud();
@@ -739,15 +744,18 @@ function qualifies(score) {
 
 function entryDetail(entry) {
   const record = `${entry.correct}/${entry.total}`;
-  if (entry.status === "gameover") return `💸 BROKE ${entry.day} · ${record}`;
-  if (entry.status === "quit") return `🚪 QUIT ${entry.day} · ${record}`;
-  return `${record} correct`;
+  // Keep the stored day in English so existing scores work in both languages.
+  const dayIndex = DAYS.findIndex((day) => day.title.slice(0, 3) === entry.day);
+  const day = locale === "es" && dayIndex !== -1 ? DAYS_ES[dayIndex].title.slice(0, 3) : entry.day;
+  if (entry.status === "gameover") return tr("💸 BROKE {0} · {1}", day, record);
+  if (entry.status === "quit") return tr("🚪 QUIT {0} · {1}", day, record);
+  return tr("{0} correct", record);
 }
 
 function renderLeaderboard(target, highlight = -1) {
   const list = loadLeaderboard();
   if (!list.length) {
-    target.replaceChildren(el("li", { className: "empty-board" }, storageWorks ? "No scores yet. Be the first!" : "Scores can't be saved in this browser."));
+    target.replaceChildren(el("li", { className: "empty-board" }, tr(storageWorks ? "No scores yet. Be the first!" : "Scores can't be saved in this browser.")));
     return;
   }
   target.replaceChildren(...list.map((entry, i) =>
@@ -761,10 +769,10 @@ function renderLeaderboard(target, highlight = -1) {
 
 function submitScore(event) {
   event.preventDefault();
-  const name = $("#lb-name").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "???";
+  const name = $("#lb-name").value.normalize("NFC").toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ0-9]/g, "").slice(0, 3) || "???";
   const entry = {
     name, score: state.score, correct: state.runCorrect, total: state.runCases,
-    status: state.endStatus, day: currentDay().title.slice(0, 3),
+    status: state.endStatus, day: DAYS[state.dayIndex].title.slice(0, 3),
     date: new Date().toISOString().slice(0, 10),
   };
   const list = [...loadLeaderboard(), entry]
@@ -772,11 +780,11 @@ function submitScore(event) {
     .slice(0, LEADERBOARD_SIZE);
   const rank = list.indexOf(entry);
   if (!saveLeaderboard(list)) {
-    $("#lb-status").textContent = "Couldn't save your score in this browser.";
+    $("#lb-status").textContent = tr("Couldn't save your score in this browser.");
     return;
   }
   $("#lb-form").hidden = true;
-  $("#lb-status").textContent = rank >= 0 ? `Saved! You're #${rank + 1}.` : "Saved.";
+  $("#lb-status").textContent = rank >= 0 ? tr("Saved! You're #{0}.", rank + 1) : tr("Saved.");
   renderLeaderboard($("#summary-board"), rank);
   renderLeaderboard($("#title-board"));
   sound.effect("correct");
@@ -789,25 +797,25 @@ function gazette(status) {
   const lost = formatMoney(START_SAVINGS - state.savings);
   if (status === "gameover") {
     return {
-      headline: "SCAM WAVE EMPTIES TOWN SAVINGS",
-      sub: `Help Desk shut down by town council on ${day}. Neighbors lost ${lost} to scammers. "We trusted that desk," sighs local baker.`,
+      headline: tr("SCAM WAVE EMPTIES TOWN SAVINGS"),
+      sub: tr("Help Desk shut down by town council on {0}. Neighbors lost {1} to scammers. \"We trusted that desk,\" sighs local baker.", day, lost),
     };
   }
   if (status === "quit") {
     return {
-      headline: "HELP DESK CLOSES EARLY",
-      sub: `Sign on the door reads "Back never." Neighbors left on hold since ${day}; town savings stand at ${formatMoney(state.savings)}.`,
+      headline: tr("HELP DESK CLOSES EARLY"),
+      sub: tr("Sign on the door reads \"Back never.\" Neighbors left on hold since {0}; town savings stand at {1}.", day, formatMoney(state.savings)),
     };
   }
   if (state.savings >= START_SAVINGS * 0.6) {
     return {
-      headline: "HELP DESK SAVES MAPLE HOLLOW",
-      sub: `Scammers leave town empty-handed after a tough week. Town savings: ${formatMoney(state.savings)}. Mr. Okafor calls it "a textbook result."`,
+      headline: tr("HELP DESK SAVES MAPLE HOLLOW"),
+      sub: tr("Scammers leave town empty-handed after a tough week. Town savings: {0}. Mr. Okafor calls it \"a textbook result.\"", formatMoney(state.savings)),
     };
   }
   return {
-    headline: "TOWN SCRAPES THROUGH SCAM WEEK",
-    sub: `Maple Hollow lost ${lost} but the Help Desk stays open. "Next week we verify everything," vows Dev.`,
+    headline: tr("TOWN SCRAPES THROUGH SCAM WEEK"),
+    sub: tr("Maple Hollow lost {0} but the Help Desk stays open. \"Next week we verify everything,\" vows Dev.", lost),
   };
 }
 
@@ -819,8 +827,8 @@ function showSummary(status = "day") {
   const total = day.cases.length;
   const ratio = state.correct / total;
   const stars = ratio === 1 ? 3 : ratio >= 0.6 ? 2 : ratio > 0 ? 1 : 0;
-  const titles = { day: `${day.title} COMPLETE`, complete: "WEEK COMPLETE", gameover: "GAME OVER", quit: "RUN ABANDONED" };
-  $("#summary-title").textContent = titles[status];
+  const titles = { day: "{0} COMPLETE", complete: "WEEK COMPLETE", gameover: "GAME OVER", quit: "RUN ABANDONED" };
+  $("#summary-title").textContent = tr(titles[status], day.title);
   $("#summary-title").className = status === "gameover" ? "wrong" : "";
   $("#summary-stars").hidden = status === "gameover" || status === "quit";
   $("#summary-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
@@ -830,26 +838,26 @@ function showSummary(status = "day") {
   if (ending) {
     const news = gazette(status);
     paper.dataset.status = status;
-    $("#gazette-date").textContent = `${day.title} EDITION`;
+    $("#gazette-date").textContent = tr("{0} EDITION", day.title);
     $("#gazette-headline").textContent = news.headline;
     $("#gazette-sub").textContent = news.sub;
   }
 
-  const alone = state.aloneCount ? ` · ${state.aloneCount} decided alone` : "";
+  const alone = state.aloneCount ? tr(" · {0} decided alone", state.aloneCount) : "";
   const bonus = status === "quit" || status === "gameover" ? ""
-    : state.aloneCount ? " (no time bonus: desk closed)" : ` (time bonus +${state.timeBonus})`;
+    : state.aloneCount ? tr(" (no time bonus: desk closed)") : tr(" (time bonus +{0})", state.timeBonus);
   $("#summary-stats").textContent =
-    `${day.title}: ${state.correct}/${total} correct${alone} · Day score ${formatPoints(state.dayScore)}${bonus} · Savings ${formatMoney(state.savings)}`;
-  $("#summary-score").textContent = `TOTAL SCORE ${state.score}`;
-  $("#summary-progress").textContent = `${state.runCorrect}/${state.runCases} correct this week. ` + ({
-    day: `Score and Savings carry into ${state.run[state.dayIndex + 1]?.title}. Mistakes cost more each day.`,
+    tr("{0}: {1}/{2} correct{3} · Day score {4}{5} · Savings {6}", day.title, state.correct, total, alone, formatPoints(state.dayScore), bonus, formatMoney(state.savings));
+  $("#summary-score").textContent = tr("TOTAL SCORE {0}", state.score);
+  $("#summary-progress").textContent = tr("{0}/{1} correct this week. ", state.runCorrect, state.runCases) + tr(({
+    day: "Score and Savings carry into {0}. Mistakes cost more each day.",
     complete: "You made it through the whole week!",
     gameover: "Town savings hit $0, so the Help Desk was shut down.",
     quit: "You closed the Help Desk early.",
-  })[status];
+  })[status], state.run[state.dayIndex + 1]?.title);
   $("#summary-notes").replaceChildren(...state.notes.map((n) => el("li", {}, n)));
   $("#btn-next-shift").hidden = ending;
-  $("#btn-restart").textContent = ending ? "PLAY AGAIN" : "START OVER";
+  $("#btn-restart").textContent = tr(ending ? "PLAY AGAIN" : "START OVER");
   $("#btn-main-menu").hidden = !ending;
 
   $("#summary-leaderboard").hidden = !ending;
@@ -857,9 +865,9 @@ function showSummary(status = "day") {
     const canSave = qualifies(state.score);
     $("#lb-form").hidden = !canSave;
     $("#lb-name").value = "";
-    $("#lb-status").textContent = canSave
+    $("#lb-status").textContent = tr(canSave
       ? (status === "complete" ? "New high score! Enter your initials." : "You made the board. Enter your initials.")
-      : "Not quite a top-10 score this time.";
+      : "Not quite a top-10 score this time.");
     renderLeaderboard($("#summary-board"));
   }
   showScreen("screen-summary");
@@ -880,10 +888,10 @@ function startDay() {
   $("#scene-portrait").replaceChildren();
   setStepChoice(false, false);
   delete $("#scene-portrait").dataset.caseKey;
-  $("#intro-title").textContent = `DAY ${state.dayIndex + 1}/${state.run.length}: ${day.title}`;
+  $("#intro-title").textContent = tr("DAY {0}/{1}: {2}", state.dayIndex + 1, state.run.length, day.title);
   $("#intro-text").textContent = day.intro;
   $("#intro-progress").textContent =
-    `Score ${state.score} · Savings ${formatMoney(state.savings)} · Time on the clock: ${formatTime(day.seconds * 1000)}`;
+    tr("Score {0} · Savings {1} · Time on the clock: {2}", state.score, formatMoney(state.savings), formatTime(day.seconds * 1000));
   showScreen("screen-intro");
   $("#intro-title").focus();
 }
@@ -893,7 +901,7 @@ function startCampaign() {
   const seedParam = Number(new URLSearchParams(location.search).get("seed"));
   const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : Math.floor(Math.random() * 2 ** 31);
   Object.assign(state, {
-    run: buildRun(seed), seed, dayIndex: 0, score: 0, savings: START_SAVINGS,
+    run: buildRun(seed, locale), seed, dayIndex: 0, score: 0, savings: START_SAVINGS,
     bankrupt: false, runCorrect: 0, runCases: 0, endStatus: null,
   });
   sound.start();
@@ -910,6 +918,11 @@ function nextDay() {
 }
 
 // ---------- Wiring up events ----------
+$("#language").addEventListener("change", (event) => {
+  setLanguage(event.target.value);
+  renderLeaderboard($("#title-board"));
+  sound.render();
+});
 $("#btn-start").addEventListener("click", startCampaign);
 $("#btn-restart").addEventListener("click", startCampaign);
 $("#btn-main-menu").addEventListener("click", () => {
